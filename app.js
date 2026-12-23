@@ -293,7 +293,7 @@
     let rafId = 0;
 
     function createStars() {
-      const count = Math.max(65, Math.min(135, Math.floor((vw * vh) / 14500)));
+      const count = Math.max(180, Math.min(360, Math.floor((vw * vh) / 5600)));
       stars = new Array(count);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;

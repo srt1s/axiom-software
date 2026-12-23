@@ -243,7 +243,13 @@
       <div class="footer-left">
         <strong>Axiom Software</strong> © 2026 · <span id="footerVersion">v1.2.0</span>
         <span class="footer-sep">·</span>
-        <button type="button" class="footer-tos-link" id="openTosBtn">Hizmet Şartları (ToS)</button>
+        <button type="button" class="footer-tos-link" data-legal-open="preinfo">Ön Bilgilendirme Formu</button>
+        <span class="footer-sep">·</span>
+        <button type="button" class="footer-tos-link" data-legal-open="distance">Mesafeli Satış Sözleşmesi</button>
+        <span class="footer-sep">·</span>
+        <button type="button" class="footer-tos-link" data-legal-open="refund">İptal/İade ve Teslimat Koşulları</button>
+        <span class="footer-sep">·</span>
+        <button type="button" class="footer-tos-link" id="openTosBtn" data-legal-open="tos">Hizmet Şartları (ToS)</button>
       </div>
 
       <div class="footer-cg">
@@ -252,12 +258,12 @@
     </div>
   </footer>
 
-  <!-- Ödeme Seçim Sayfası (Checkout Modal) -->
+  <!-- Satın Alma & Discord Yönlendirme Modal -->
   <div class="modal-backdrop" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
     <div class="modal-card">
       <div class="modal-head">
         <div>
-          <strong id="checkoutTitle" style="font-size:17px;">Nasıl Ödemek İstersiniz?</strong>
+          <strong id="checkoutTitle" style="font-size:17px;">Satın Alma &amp; Ödeme</strong>
           <div id="checkoutPlanBadge" style="font-size:12.5px;color:var(--cyan);font-family:var(--font-mono);margin-top:2px;"></div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="closeCheckoutBtn">✕</button>
@@ -267,39 +273,87 @@
         <div class="pay-choice-grid" id="checkoutChoices"></div>
 
         <div class="checkout-detail" id="checkoutDetailBox">
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;" id="checkoutSelectedLabel">Ödeme Bilgisi</div>
-          <div class="checkout-address" id="checkoutSelectedValue"></div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;" id="checkoutSelectedLabel">Discord İletişim</div>
+          <div class="checkout-address" id="checkoutSelectedValue">srt1s</div>
           <div style="font-size:12.5px;color:var(--text-secondary);margin-top:8px;" id="checkoutSelectedHint"></div>
 
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">
-            <button type="button" class="btn btn-primary btn-sm" id="checkoutCopyPayBtn">Ödeme Bilgisini Kopyala</button>
-            <button type="button" class="btn btn-outline btn-sm" id="checkoutCopyDcBtn">Discord Kopyala (srt1s)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="checkoutCopyDcBtn">Discord Kopyala (srt1s)</button>
           </div>
         </div>
 
-        <div style="margin-top:14px;font-size:12px;color:var(--text-muted);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <span>Ödeme sonrası dekont/TXID ile Discord'dan (<strong>srt1s</strong>) iletişime geçin.</span>
-          <button type="button" class="footer-tos-link" id="openTosFromCheckout">Hizmet Şartları (ToS)</button>
+        <div style="margin-top:14px;font-size:11.5px;color:var(--text-muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px;line-height:1.6;">
+          <span>Sipariş vererek yasal metinleri kabul etmiş sayılırsınız:</span>
+          <button type="button" class="footer-tos-link" data-legal-open="preinfo">Ön Bilgilendirme</button>
+          <span>·</span>
+          <button type="button" class="footer-tos-link" data-legal-open="distance">Mesafeli Satış</button>
+          <span>·</span>
+          <button type="button" class="footer-tos-link" data-legal-open="refund">İptal/İade &amp; Teslimat</button>
+          <span>·</span>
+          <button type="button" class="footer-tos-link" id="openTosFromCheckout" data-legal-open="tos">ToS</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Hizmet Şartları (ToS) Modal -->
+  <!-- Yasal Metinler Modal (Ön Bilgilendirme · Mesafeli Satış · İptal/İade/Teslimat · ToS) -->
   <div class="modal-backdrop" id="tosModal" role="dialog" aria-modal="true" aria-labelledby="tosTitle">
-    <div class="modal-card">
+    <div class="modal-card legal-modal-card">
       <div class="modal-head">
-        <strong id="tosTitle" style="font-size:17px;">Axiom Software — Hizmet Şartları (ToS)</strong>
+        <strong id="tosTitle" style="font-size:16px;">Axiom Software — Yasal Bilgilendirme</strong>
         <button type="button" class="btn btn-outline btn-sm" id="closeTosBtn">✕</button>
       </div>
       <div class="modal-body">
-        <ul class="tos-list">
-          <li><strong>1. Dijital Ürün &amp; İade:</strong> Lisans anahtarları dijital ürün olup teslim edildikten ve donanım kimliğiyle (HWID) etkinleştirildikten sonra iade yapılmaz.</li>
-          <li><strong>2. Tek Cihaz (HWID) Lisansı:</strong> Her lisans tek bir bilgisayar (1 PC) içindir; anahtar paylaşımı veya üçüncü kişilere devri hâlinde lisans iptal edilir.</li>
-          <li><strong>3. BETA Sürümü &amp; Oyun Uyumluluğu:</strong> Axiom Software hâlen BETA aşamasındadır; bazı özelliklerde teknik sorunlar veya güncelleme kesintileri yaşanabilir. Özellikle kaliteli/özel yapım bazı oyunlar standart <code>Humanoid</code> yerine kendi karakter sistemlerini kullandığı için çalışmayabilir. En yakın sürede tüm oyunları destekleyecek şekilde güncellenecektir.</li>
-          <li><strong>4. Undetected Garantisi Kapsamı:</strong> Yalnızca <strong>Roblox platformuna karşı undetected garantisi</strong> sunulmaktadır. Roblox içerisindeki herhangi bir oyunun moderatörleri veya oyun-içi anti-cheat sistemleri tarafından verilen yasaklamalar garanti kapsamı dışındadır.</li>
-          <li><strong>5. Destek:</strong> Satın alma ve teknik destek yalnızca Discord (<code>srt1s</code>) üzerinden sağlanır.</li>
-        </ul>
+        <div class="legal-tabs" role="tablist">
+          <button type="button" class="legal-tab active" data-legal-tab="preinfo">Ön Bilgilendirme Formu</button>
+          <button type="button" class="legal-tab" data-legal-tab="distance">Mesafeli Satış Sözleşmesi</button>
+          <button type="button" class="legal-tab" data-legal-tab="refund">İptal/İade &amp; Teslimat</button>
+          <button type="button" class="legal-tab" data-legal-tab="tos">Hizmet Şartları (ToS)</button>
+        </div>
+
+        <!-- 1. Ön Bilgilendirme Formu -->
+        <div class="legal-panel active" data-legal-panel="preinfo">
+          <ul class="tos-list">
+            <li><strong>1. Satıcı &amp; İletişim Bilgileri:</strong> Ürün sağlayıcısı <strong>Axiom Software</strong>'dir. Tüm satış, teslimat ve destek işlemleri resmi Discord hesabı (<code>srt1s</code>) üzerinden yürütülür.</li>
+            <li><strong>2. Ürün / Hizmetin Temel Nitelikleri:</strong> Axiom Software, Windows 10/11 (x64) işletim sistemleri için sunulan dijital yazılım lisans anahtarıdır. Yazılım hâlen <strong>BETA</strong> aşamasındadır; standart <code>Humanoid</code> dışı özel karakter sistemine sahip bazı oyunlarda kısıtlamalar olabilir.</li>
+            <li><strong>3. Güncel Satış Fiyatları:</strong> Günlük <strong>80 TL</strong>, Haftalık <strong>220 TL</strong>, Aylık <strong>350 TL</strong> (+1 Hafta Hediye), Sınırsız <strong>490 TL</strong> (Ömür Boyu Support). Fiyatlara ek gizli ücret veya kargo bedeli yoktur.</li>
+            <li><strong>4. Ödeme &amp; Teslimat Şekli:</strong> Ödeme yöntemleri (Havale/EFT, Papara, Kripto) ve hesap bilgileri güvenlik nedeniyle sitede açık yayımlanmaz; alıcı Discord (<code>srt1s</code>) üzerinden iletişime geçerek ödeme bilgisini alır. Dijital lisans anahtarı ödeme teyidi sonrası elektronik ortamda teslim edilir.</li>
+            <li><strong>5. Cayma Hakkı Ön Bilgilendirmesi:</strong> 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'nin 15/ğ maddesi uyarınca elektronik ortamda anında ifa edilen hizmetler ve tüketiciye anında teslim edilen gayrimaddi mallar (dijital lisans anahtarları) cayma hakkı istisnası kapsamındadır.</li>
+          </ul>
+        </div>
+
+        <!-- 2. Mesafeli Satış Sözleşmesi -->
+        <div class="legal-panel" data-legal-panel="distance">
+          <ul class="tos-list">
+            <li><strong>1. Taraflar ve Konu:</strong> İşbu sözleşme, satıcı (<strong>Axiom Software</strong> — Discord: <code>srt1s</code>) ile dijital lisans satın alan alıcı arasında, seçilen süre paketine ait yazılım lisans anahtarının elektronik ortamda satışı ve kullanım koşullarını düzenler.</li>
+            <li><strong>2. Lisans Kullanım Kapsamı:</strong> Satın alınan her lisans anahtarı yalnızca <strong>1 (bir) bilgisayara (HWID)</strong> tanımlanır. Anahtarın üçüncü kişilerle paylaşılması, devredilmesi, tersine mühendislik girişimleri veya kötüye kullanımı hâlinde lisans tek taraflı iptal edilebilir.</li>
+            <li><strong>3. Ödeme ve İfa:</strong> Alıcı, Discord (<code>srt1s</code>) üzerinden teyit edilen tutarı ödedikten sonra satıcı dijital lisans anahtarını ve güncel indirme bağlantısını alıcıya iletir. Teslimatın gerçekleşmesiyle sözleşme ifa edilmiş sayılır.</li>
+            <li><strong>4. Sorumluluk Sınırı &amp; Garanti:</strong> Yazılım BETA sürümündedir. Yalnızca <strong>Roblox istemcisi/platformuna karşı undetected garantisi</strong> verilir; Roblox içindeki bireysel oyun yöneticileri veya oyun-içi anti-cheat sistemlerinden kaynaklı yaptırımlar kapsam dışındadır.</li>
+            <li><strong>5. Yürürlük:</strong> Alıcı, sipariş oluşturup ödemeyi tamamladığında işbu Mesafeli Satış Sözleşmesi ile Ön Bilgilendirme Formu'nun tüm maddelerini okuyup kabul etmiş sayılır.</li>
+          </ul>
+        </div>
+
+        <!-- 3. İptal/İade ve Teslimat Koşulları -->
+        <div class="legal-panel" data-legal-panel="refund">
+          <ul class="tos-list">
+            <li><strong>1. Teslimat Koşulları (Anında Dijital Teslimat):</strong> Satılan ürünler %100 dijital lisans anahtarıdır; fiziki kargo gönderimi yapılmaz. Ödeme dekontu veya işlem kimliği (TXID) Discord (<code>srt1s</code>) üzerinden doğrulandıktan hemen sonra lisans anahtarı alıcıya iletilir (yoğunluk dışında ortalama 1–15 dakika).</li>
+            <li><strong>2. Aktive Edilmiş Lisanslarda İade:</strong> Mesafeli Sözleşmeler Yönetmeliği m.15/ğ gereği, alıcıya teslim edilmiş ve donanım kimliği (HWID) ile aktive edilmiş dijital lisans anahtarlarında iptal ve ücret iadesi yapılmaz.</li>
+            <li><strong>3. Teslimat Öncesi İptal:</strong> Lisans anahtarı henüz üretilip alıcıya iletilmeden önce yapılan iptal taleplerinde ödeme eksiksiz iade edilir.</li>
+            <li><strong>4. Teknik Sorun &amp; Destek:</strong> Yazılımdan kaynaklanan ve satıcı tarafından giderilemeyen doğrulanmış teknik arızalarda alıcıya Discord (<code>srt1s</code>) üzerinden öncelikli teknik destek, süre telafisi veya inceleme sonrası çözüm sunulur.</li>
+            <li><strong>5. HWID Sıfırlama:</strong> Donanım değişikliği veya format durumlarında lisans sahibi Discord (<code>srt1s</code>) üzerinden destek talep edebilir.</li>
+          </ul>
+        </div>
+
+        <!-- 4. Hizmet Şartları (ToS) -->
+        <div class="legal-panel" data-legal-panel="tos">
+          <ul class="tos-list">
+            <li><strong>1. Dijital Ürün &amp; İade:</strong> Lisans anahtarları dijital ürün olup teslim edildikten ve donanım kimliğiyle (HWID) etkinleştirildikten sonra iade yapılmaz.</li>
+            <li><strong>2. Tek Cihaz (HWID) Lisansı:</strong> Her lisans tek bir bilgisayar (1 PC) içindir; anahtar paylaşımı veya üçüncü kişilere devri hâlinde lisans iptal edilir.</li>
+            <li><strong>3. BETA Sürümü &amp; Oyun Uyumluluğu:</strong> Axiom Software hâlen BETA aşamasındadır; bazı özelliklerde teknik sorunlar veya güncelleme kesintileri yaşanabilir. Özellikle kaliteli/özel yapım bazı oyunlar standart <code>Humanoid</code> yerine kendi karakter sistemlerini kullandığı için çalışmayabilir. En yakın sürede tüm oyunları destekleyecek şekilde güncellenecektir.</li>
+            <li><strong>4. Undetected Garantisi Kapsamı:</strong> Yalnızca <strong>Roblox platformuna karşı undetected garantisi</strong> sunulmaktadır. Roblox içerisindeki herhangi bir oyunun moderatörleri veya oyun-içi anti-cheat sistemleri tarafından verilen yasaklamalar garanti kapsamı dışındadır.</li>
+            <li><strong>5. Destek:</strong> Satın alma ve teknik destek yalnızca Discord (<code>srt1s</code>) üzerinden sağlanır.</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>

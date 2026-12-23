@@ -115,8 +115,9 @@
     const lbl = document.getElementById("checkoutSelectedLabel");
     const val = document.getElementById("checkoutSelectedValue");
     const hint = document.getElementById("checkoutSelectedHint");
-    if (lbl) lbl.textContent = `${m.name} (${m.tag})`;
-    if (val) val.textContent = m.copyValue;
+    const dc = cfg.contact?.discord || "srt1s";
+    if (lbl) lbl.textContent = `${m.name} (${m.tag}) · Discord İletişim`;
+    if (val) val.textContent = dc;
     if (hint) hint.textContent = m.detail;
   }
 
@@ -175,16 +176,37 @@
     });
 
     const tosModal = document.getElementById("tosModal");
-    const openTosBtn = document.getElementById("openTosBtn");
-    const openTosFromCheckout = document.getElementById("openTosFromCheckout");
     const closeTosBtn = document.getElementById("closeTosBtn");
+    const legalTabs = Array.from(document.querySelectorAll("[data-legal-tab]"));
+    const legalPanels = Array.from(document.querySelectorAll("[data-legal-panel]"));
 
-    function openTos() {
+    function selectLegalTab(key) {
+      const target = key || "preinfo";
+      legalTabs.forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-legal-tab") === target);
+      });
+      legalPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.getAttribute("data-legal-panel") === target);
+      });
+    }
+
+    function openLegal(tabKey) {
+      selectLegalTab(tabKey || "preinfo");
       tosModal?.classList.add("open");
     }
 
-    openTosBtn?.addEventListener("click", openTos);
-    openTosFromCheckout?.addEventListener("click", openTos);
+    document.querySelectorAll("[data-legal-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openLegal(btn.getAttribute("data-legal-open") || "preinfo");
+      });
+    });
+
+    legalTabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectLegalTab(btn.getAttribute("data-legal-tab") || "preinfo");
+      });
+    });
+
     closeTosBtn?.addEventListener("click", () => tosModal?.classList.remove("open"));
     tosModal?.addEventListener("click", (e) => {
       if (e.target === tosModal) tosModal.classList.remove("open");
@@ -236,7 +258,7 @@
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--border-subtle);">
             <span style="font-size:12px;font-family:var(--font-mono);color:var(--cyan);word-break:break-all;">${m.copyLabel}</span>
-            <button type="button" class="btn btn-outline btn-sm copy-pay-btn" data-idx="${idx}">Kopyala</button>
+            <button type="button" class="btn btn-outline btn-sm copy-pay-btn" data-idx="${idx}">Discord Kopyala</button>
           </div>
         </article>
       `

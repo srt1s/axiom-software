@@ -75,9 +75,9 @@ window.AXIOM_SITE_CONFIG = {
     {
       name: "IBAN (Havale / EFT)",
       tag: "FAST 7/24",
-      detail: "Ödeme açıklamasına Discord adınızı yazın.",
-      copyLabel: "TR96 0082 9000 0949 2073 8109 91",
-      copyValue: "TR96 0082 9000 0949 2073 8109 91",
+      detail: "IBAN bilgisi için Discord (srt1s) üzerinden yazın.",
+      copyLabel: "Discord'dan yazın: srt1s",
+      copyValue: "srt1s",
     },
     {
       name: "Papara",

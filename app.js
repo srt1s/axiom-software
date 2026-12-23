@@ -280,30 +280,42 @@
     const reduceMotion =
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const BLOCKED_SELECTOR =
+      "h1, h2, h3, h4, p, ul, ol, li, a, button, code, strong, em, span, img, video, header, footer, " +
+      ".card, .plan-card, .pay-card, .shot-card, .beta-banner, .guarantee-banner, .video-wrap, .modal-card, .currency-switch";
+
     let vw = window.innerWidth;
     let vh = window.innerHeight;
     let dpr = 1;
     let stars = [];
-    const mouse = { x: -9999, y: -9999, active: false };
-    const MAX_CONNECT_DIST = 220;
+    const mouse = { x: -9999, y: -9999, active: false, allowed: false };
+    const MAX_CONNECT_DIST = 230;
     let rafId = 0;
+    let lastTime = 0;
+
+    // Smoothly interpolated connection state
+    let connAlpha = 0;
+    let connStartX = 0;
+    let connStartY = 0;
+    let connEndX = 0;
+    let connEndY = 0;
+    let connInitialized = false;
 
     function createStars() {
-      const count = Math.max(65, Math.min(135, Math.floor((vw * vh) / 14500)));
+      const count = Math.max(65, Math.min(130, Math.floor((vw * vh) / 15000)));
       stars = new Array(count);
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const speed = 0.08 + Math.random() * 0.24;
+        const speed = 0.05 + Math.random() * 0.14;
         stars[i] = {
           x: Math.random() * vw,
           y: Math.random() * vh,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
-          r: 0.7 + Math.random() * 1.5,
-          baseAlpha: 0.28 + Math.random() * 0.58,
+          r: 0.75 + Math.random() * 1.45,
+          baseAlpha: 0.32 + Math.random() * 0.6,
           phase: Math.random() * Math.PI * 2,
-          twinkleSpeed: 0.0009 + Math.random() * 0.0022,
-          cyanTint: Math.random() < 0.28,
+          twinkleSpeed: 0.0007 + Math.random() * 0.0018,
         };
       }
     }
@@ -321,6 +333,9 @@
     resize();
 
     function draw(now) {
+      const dt = lastTime ? Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000)) : 0.016;
+      lastTime = now;
+
       ctx.clearRect(0, 0, vw, vh);
 
       let nearest = null;
@@ -340,14 +355,13 @@
         const twinkle = reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(now * s.twinkleSpeed + s.phase);
         const alpha = s.baseAlpha * twinkle;
 
-        ctx.fillStyle = s.cyanTint
-          ? `rgba(103, 232, 249, ${alpha.toFixed(3)})`
-          : `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
+        // Pure white stars on pure black background
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
 
-        if (mouse.active) {
+        if (mouse.active && mouse.allowed) {
           const dx = s.x - mouse.x;
           const dy = s.y - mouse.y;
           const dSq = dx * dx + dy * dy;
@@ -358,30 +372,56 @@
         }
       }
 
-      if (nearest) {
-        const dist = Math.sqrt(nearestDistSq);
-        const strength = Math.max(0, 1 - dist / MAX_CONNECT_DIST);
+      const targetAlpha = nearest
+        ? Math.max(0, 1 - Math.sqrt(nearestDistSq) / MAX_CONNECT_DIST)
+        : 0;
 
-        const grad = ctx.createLinearGradient(mouse.x, mouse.y, nearest.x, nearest.y);
-        grad.addColorStop(0, `rgba(6, 182, 212, ${(0.12 + strength * 0.45).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(165, 243, 252, ${(0.35 + strength * 0.6).toFixed(3)})`);
+      const fadeEase = 1 - Math.exp(-4.5 * dt);
+      const startEase = 1 - Math.exp(-10 * dt);
+      const endEase = 1 - Math.exp(-5.8 * dt);
+
+      if (nearest) {
+        if (!connInitialized || connAlpha < 0.02) {
+          connStartX = mouse.x;
+          connStartY = mouse.y;
+          connEndX = nearest.x;
+          connEndY = nearest.y;
+          connInitialized = true;
+        } else {
+          connStartX += (mouse.x - connStartX) * startEase;
+          connStartY += (mouse.y - connStartY) * startEase;
+          connEndX += (nearest.x - connEndX) * endEase;
+          connEndY += (nearest.y - connEndY) * endEase;
+        }
+      }
+
+      connAlpha += (targetAlpha - connAlpha) * fadeEase;
+      if (connAlpha < 0.006) {
+        connAlpha = 0;
+        if (!nearest) connInitialized = false;
+      }
+
+      if (connAlpha > 0.006 && connInitialized) {
+        const grad = ctx.createLinearGradient(connStartX, connStartY, connEndX, connEndY);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${(connAlpha * 0.25).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(255, 255, 255, ${(connAlpha * 0.85).toFixed(3)})`);
 
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.15;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(mouse.x, mouse.y);
-        ctx.lineTo(nearest.x, nearest.y);
+        ctx.moveTo(connStartX, connStartY);
+        ctx.lineTo(connEndX, connEndY);
         ctx.stroke();
 
-        // Highlight connected nearest star
-        ctx.fillStyle = `rgba(34, 211, 238, ${(0.22 + strength * 0.32).toFixed(3)})`;
+        // Soft white glow on connected star
+        ctx.fillStyle = `rgba(255, 255, 255, ${(connAlpha * 0.28).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(nearest.x, nearest.y, nearest.r + 3.2, 0, Math.PI * 2);
+        ctx.arc(connEndX, connEndY, 4.4, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#e0f2fe";
+        ctx.fillStyle = `rgba(255, 255, 255, ${(Math.min(1, 0.4 + connAlpha * 0.6)).toFixed(3)})`;
         ctx.beginPath();
-        ctx.arc(nearest.x, nearest.y, nearest.r + 0.8, 0, Math.PI * 2);
+        ctx.arc(connEndX, connEndY, 2.0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -397,6 +437,7 @@
 
     function start() {
       if (!rafId && !document.hidden) {
+        lastTime = 0;
         rafId = requestAnimationFrame(loop);
       }
     }
@@ -407,6 +448,8 @@
         mouse.x = e.clientX;
         mouse.y = e.clientY;
         mouse.active = true;
+        const el = e.target instanceof Element ? e.target : null;
+        mouse.allowed = !(el && el.closest(BLOCKED_SELECTOR));
         if (reduceMotion) draw(performance.now());
       },
       { passive: true }
@@ -414,11 +457,13 @@
 
     window.addEventListener("pointerleave", () => {
       mouse.active = false;
+      mouse.allowed = false;
       if (reduceMotion) draw(performance.now());
     });
 
     window.addEventListener("blur", () => {
       mouse.active = false;
+      mouse.allowed = false;
     });
 
     window.addEventListener("resize", resize, { passive: true });

@@ -271,310 +271,162 @@
     });
   }
 
-  function init3DFlythrough() {
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
+  function initStarfield() {
+    const canvas = document.getElementById("starCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
 
-    const canvas = document.getElementById("flyCanvas");
-    const ctx = canvas ? canvas.getContext("2d", { alpha: true }) : null;
-    const stages = Array.from(document.querySelectorAll(".fly-stage"));
-    const planes = stages
-      .map((st) => ({
-        stage: st,
-        plane: st.querySelector(".fly-plane"),
-        rx: 0,
-        tz: 0,
-        ty: 0,
-        sc: 1,
-        op: 1,
-      }))
-      .filter((x) => x.plane);
+    const reduceMotion =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let vw = window.innerWidth;
     let vh = window.innerHeight;
     let dpr = 1;
+    let stars = [];
+    const mouse = { x: -9999, y: -9999, active: false };
+    const MAX_CONNECT_DIST = 220;
+    let rafId = 0;
 
-    function resizeCanvas() {
+    function createStars() {
+      const count = Math.max(65, Math.min(135, Math.floor((vw * vh) / 14500)));
+      stars = new Array(count);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.08 + Math.random() * 0.24;
+        stars[i] = {
+          x: Math.random() * vw,
+          y: Math.random() * vh,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: 0.7 + Math.random() * 1.5,
+          baseAlpha: 0.28 + Math.random() * 0.58,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 0.0009 + Math.random() * 0.0022,
+          cyanTint: Math.random() < 0.28,
+        };
+      }
+    }
+
+    function resize() {
       vw = window.innerWidth;
       vh = window.innerHeight;
-      if (!canvas || !ctx) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(vw * dpr));
       canvas.height = Math.max(1, Math.floor(vh * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      createStars();
     }
 
-    resizeCanvas();
+    resize();
 
-    // Pre-allocated subtle spatial depth nodes (zero GC per frame)
-    const NODE_COUNT = 44;
-    const nodeX = new Float32Array(NODE_COUNT);
-    const nodeY = new Float32Array(NODE_COUNT);
-    const nodeZ = new Float32Array(NODE_COUNT);
-    const DEPTH_MAX = 1500;
-
-    for (let i = 0; i < NODE_COUNT; i++) {
-      // Deterministic golden-angle spatial scatter outside center reading lane
-      const angle = i * 2.3999632;
-      const radius = 0.42 + ((i * 37) % 100) / 115;
-      nodeX[i] = Math.cos(angle) * radius * 920;
-      nodeY[i] = Math.sin(angle) * radius * 520;
-      nodeZ[i] = ((i + 0.5) / NODE_COUNT) * DEPTH_MAX;
-    }
-
-    let targetScroll = window.scrollY || window.pageYOffset || 0;
-    let smoothScroll = targetScroll;
-    let lastScroll = targetScroll;
-    let wheelBoost = 0;
-
-    // Critically-damped spring state for camera backward tilt
-    let springPitch = 0; // degrees (+ leans page backward away at top)
-    let springPitchVel = 0;
-    let rafId = 0;
-    let lastTime = 0;
-
-    function drawSpatialField(scrollPx, pitchDeg) {
-      if (!ctx) return;
+    function draw(now) {
       ctx.clearRect(0, 0, vw, vh);
 
-      const cx = vw * 0.5;
-      // Horizon moves coherently with page pitch angle
-      const horizonY = vh * 0.42 - pitchDeg * 4.2;
-      const focal = 520;
+      let nearest = null;
+      let nearestDistSq = MAX_CONNECT_DIST * MAX_CONNECT_DIST;
 
-      // 1. Minimalist architectural perspective floor plane (recedes smoothly into dark space)
-      const floorY = 340;
-      const zRows = 11;
-      const zStep = DEPTH_MAX / zRows;
-      const zTravel = (scrollPx * 0.85) % zStep;
-      const halfSpan = Math.max(vw * 1.15, 1100);
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        if (!reduceMotion) {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < -8) s.x = vw + 8;
+          else if (s.x > vw + 8) s.x = -8;
+          if (s.y < -8) s.y = vh + 8;
+          else if (s.y > vh + 8) s.y = -8;
+        }
 
-      ctx.lineWidth = 1;
+        const twinkle = reduceMotion ? 1 : 0.65 + 0.35 * Math.sin(now * s.twinkleSpeed + s.phase);
+        const alpha = s.baseAlpha * twinkle;
 
-      // Converging longitudinal rails on floor
-      const cols = 10;
-      const zNear = 110;
-      const zFar = DEPTH_MAX;
-      const sNear = focal / (focal + zNear);
-      const sFar = focal / (focal + zFar);
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.055)";
-      ctx.beginPath();
-      for (let c = -cols / 2; c <= cols / 2; c++) {
-        const wx = (c / (cols / 2)) * halfSpan;
-        ctx.moveTo(cx + wx * sNear, horizonY + floorY * sNear);
-        ctx.lineTo(cx + wx * sFar, horizonY + floorY * sFar);
-      }
-      ctx.stroke();
-
-      // Passing horizontal depth lines on floor synced to scroll
-      for (let r = 0; r < zRows; r++) {
-        let z = r * zStep - zTravel;
-        if (z < zNear) z += DEPTH_MAX;
-        const sc = focal / (focal + z);
-        const fade = Math.max(0, 1 - z / DEPTH_MAX);
-        const alpha = fade * fade * 0.14;
-        if (alpha < 0.008) continue;
-
-        const y = horizonY + floorY * sc;
-        const xSpan = halfSpan * sc;
-        ctx.strokeStyle = r % 3 === 0
-          ? `rgba(6, 182, 212, ${(alpha * 1.15).toFixed(3)})`
-          : `rgba(148, 163, 184, ${(alpha * 0.75).toFixed(3)})`;
+        ctx.fillStyle = s.cyanTint
+          ? `rgba(103, 232, 249, ${alpha.toFixed(3)})`
+          : `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
         ctx.beginPath();
-        ctx.moveTo(cx - xSpan, y);
-        ctx.lineTo(cx + xSpan, y);
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (mouse.active) {
+          const dx = s.x - mouse.x;
+          const dy = s.y - mouse.y;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < nearestDistSq) {
+            nearestDistSq = dSq;
+            nearest = s;
+          }
+        }
+      }
+
+      if (nearest) {
+        const dist = Math.sqrt(nearestDistSq);
+        const strength = Math.max(0, 1 - dist / MAX_CONNECT_DIST);
+
+        const grad = ctx.createLinearGradient(mouse.x, mouse.y, nearest.x, nearest.y);
+        grad.addColorStop(0, `rgba(6, 182, 212, ${(0.12 + strength * 0.45).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(165, 243, 252, ${(0.35 + strength * 0.6).toFixed(3)})`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.moveTo(mouse.x, mouse.y);
+        ctx.lineTo(nearest.x, nearest.y);
         ctx.stroke();
-      }
 
-      // 2. Subtle forward-streaming depth ticks (only streak when scrolling fast)
-      const streak = Math.min(18, Math.abs(pitchDeg) * 0.85);
-      for (let i = 0; i < NODE_COUNT; i++) {
-        let z = (nodeZ[i] - scrollPx * 0.72) % DEPTH_MAX;
-        if (z < 60) z += DEPTH_MAX;
-        const sc = focal / (focal + z);
-        const px = cx + nodeX[i] * sc;
-        const py = horizonY + nodeY[i] * sc;
-        if (px < -20 || px > vw + 20 || py < -20 || py > vh + 20) continue;
+        // Highlight connected nearest star
+        ctx.fillStyle = `rgba(34, 211, 238, ${(0.22 + strength * 0.32).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(nearest.x, nearest.y, nearest.r + 3.2, 0, Math.PI * 2);
+        ctx.fill();
 
-        const fade = Math.max(0, 1 - z / DEPTH_MAX);
-        const alpha = fade * fade * 0.28;
-        if (alpha < 0.015) continue;
-
-        ctx.fillStyle = (i & 1) === 0
-          ? `rgba(6, 182, 212, ${alpha.toFixed(3)})`
-          : `rgba(167, 139, 250, ${(alpha * 0.85).toFixed(3)})`;
-
-        if (streak > 1.8) {
-          const prevSc = focal / (focal + z + streak * 5);
-          const ox = cx + nodeX[i] * prevSc;
-          const oy = horizonY + nodeY[i] * prevSc;
-          ctx.strokeStyle = ctx.fillStyle;
-          ctx.lineWidth = Math.max(1, sc * 1.8);
-          ctx.beginPath();
-          ctx.moveTo(ox, oy);
-          ctx.lineTo(px, py);
-          ctx.stroke();
-        } else {
-          const sz = Math.max(1.1, sc * 2.4);
-          ctx.fillRect(px - sz * 0.5, py - sz * 0.5, sz, sz);
-        }
+        ctx.fillStyle = "#e0f2fe";
+        ctx.beginPath();
+        ctx.arc(nearest.x, nearest.y, nearest.r + 0.8, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
-    function updatePlanes(pitchDeg, dt) {
-      const vpCenter = vh * 0.5;
-      const smoothFactor = 1 - Math.exp(-13 * dt);
-      let maxDelta = 0;
-
-      for (let i = 0; i < planes.length; i++) {
-        const item = planes[i];
-        const rect = item.stage.getBoundingClientRect();
-        const stageCenter = rect.top + rect.height * 0.5;
-        const norm = Math.max(-1.4, Math.min(1.4, (stageCenter - vpCenter) / Math.max(vh * 0.78, 340)));
-
-        let targetRx = 0;
-        let targetTz = 0;
-        let targetTy = 0;
-        let targetSc = 1;
-        let targetOp = 1;
-
-        if (norm < -0.08) {
-          // Passing upward -> peels & hinges smoothly backward away into Z-depth
-          const k = Math.min(1.25, (-norm - 0.08) / 0.95);
-          const ease = k * k * (3 - 2 * Math.min(1, k));
-          targetRx = ease * 32; // strong clear backward 3D lean (+rotateX tilts top into -Z)
-          targetTz = -ease * 195;
-          targetTy = -ease * 22;
-          targetSc = 1 - ease * 0.1;
-          targetOp = Math.max(0.14, 1 - ease * 0.76);
-        } else if (norm > 0.14) {
-          // Approaching from below -> rises forward out of Z-depth into crisp focus
-          const k = Math.min(1.25, (norm - 0.14) / 0.98);
-          const ease = k * k * (3 - 2 * Math.min(1, k));
-          targetRx = -ease * 14;
-          targetTz = -ease * 155;
-          targetTy = ease * 42;
-          targetSc = 1 - ease * 0.08;
-          targetOp = Math.max(0.24, 1 - ease * 0.68);
-        }
-
-        // Unified active scroll momentum tilt-back across visible viewport!
-        const visWeight = Math.max(0, 1 - Math.abs(norm) * 0.75);
-        targetRx = Math.max(-20, Math.min(38, targetRx + pitchDeg * visWeight));
-        targetTz -= Math.abs(pitchDeg) * 4.2 * visWeight;
-        targetSc = Math.max(0.84, targetSc - Math.abs(pitchDeg) * 0.0022 * visWeight);
-
-        const drx = targetRx - item.rx;
-        const dtz = targetTz - item.tz;
-        const dty = targetTy - item.ty;
-        const dsc = targetSc - item.sc;
-        const dop = targetOp - item.op;
-
-        item.rx += drx * smoothFactor;
-        item.tz += dtz * smoothFactor;
-        item.ty += dty * smoothFactor;
-        item.sc += dsc * smoothFactor;
-        item.op += dop * smoothFactor;
-
-        maxDelta = Math.max(
-          maxDelta,
-          Math.abs(drx),
-          Math.abs(dtz) * 0.06,
-          Math.abs(dsc) * 80,
-          Math.abs(dop) * 25
-        );
-
-        if (
-          Math.abs(item.rx) < 0.04 &&
-          Math.abs(item.tz) < 0.2 &&
-          Math.abs(item.ty) < 0.2 &&
-          Math.abs(1 - item.sc) < 0.0006 &&
-          Math.abs(1 - item.op) < 0.003
-        ) {
-          item.plane.style.transform = "none";
-          item.plane.style.opacity = "1";
-        } else {
-          item.plane.style.transform =
-            `translate3d(0, ${item.ty.toFixed(2)}px, ${item.tz.toFixed(2)}px) ` +
-            `rotateX(${item.rx.toFixed(2)}deg) scale(${item.sc.toFixed(4)})`;
-          item.plane.style.opacity = item.op.toFixed(3);
-        }
-      }
-
-      return maxDelta;
-    }
-
-    function tick(now) {
+    function loop(now) {
       rafId = 0;
-      const dt = lastTime ? Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000)) : 0.016;
-      lastTime = now;
-
-      targetScroll = window.scrollY || window.pageYOffset || 0;
-      const scrollDiff = targetScroll - smoothScroll;
-      smoothScroll += scrollDiff * (1 - Math.exp(-14 * dt));
-
-      const rawStep = targetScroll - lastScroll;
-      lastScroll = targetScroll;
-
-      // Combine real scroll velocity (px/s) + immediate wheel impulse for tactile instant tilt-back
-      const pxPerSec = rawStep / dt;
-      const targetPitch = Math.max(-15, Math.min(22, pxPerSec * 0.0115 + wheelBoost));
-      wheelBoost *= Math.exp(-10 * dt);
-
-      // Critically-damped spring (stiffness=95, damping=19.5 -> crisp, weighty, zero wobble)
-      const accel = (targetPitch - springPitch) * 95 - springPitchVel * 19.5;
-      springPitchVel += accel * dt;
-      springPitch += springPitchVel * dt;
-
-      drawSpatialField(smoothScroll, springPitch);
-      const maxDelta = updatePlanes(springPitch, dt);
-
-      if (
-        Math.abs(scrollDiff) > 0.15 ||
-        Math.abs(wheelBoost) > 0.05 ||
-        Math.abs(springPitch) > 0.03 ||
-        Math.abs(springPitchVel) > 0.08 ||
-        maxDelta > 0.025
-      ) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        lastTime = 0;
+      if (document.hidden) return;
+      draw(now);
+      if (!reduceMotion) {
+        rafId = requestAnimationFrame(loop);
       }
     }
 
-    function wake() {
+    function start() {
       if (!rafId && !document.hidden) {
-        lastTime = 0;
-        rafId = requestAnimationFrame(tick);
+        rafId = requestAnimationFrame(loop);
       }
     }
 
-    window.addEventListener("scroll", wake, { passive: true });
     window.addEventListener(
-      "wheel",
+      "pointermove",
       (e) => {
-        // Instant physical tilt impulse on wheel flick (clamped so fast wheels stay smooth)
-        const dir = Math.max(-1, Math.min(1, e.deltaY / 110));
-        wheelBoost = Math.max(-11, Math.min(16, wheelBoost + dir * 5.5));
-        wake();
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+        if (reduceMotion) draw(performance.now());
       },
       { passive: true }
     );
-    window.addEventListener(
-      "resize",
-      () => {
-        resizeCanvas();
-        wake();
-      },
-      { passive: true }
-    );
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) wake();
+
+    window.addEventListener("pointerleave", () => {
+      mouse.active = false;
+      if (reduceMotion) draw(performance.now());
     });
 
-    wake();
+    window.addEventListener("blur", () => {
+      mouse.active = false;
+    });
+
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) start();
+    });
+
+    start();
   }
 
   initHeaderAndMeta();
@@ -582,4 +434,5 @@
   renderPayments();
   initModals();
   initCurrencySwitch();
+  initStarfield();
 })();

@@ -39,15 +39,6 @@
     if (heroVer) heroVer.textContent = ver + " Aktif";
     if (footVer) footVer.textContent = ver;
 
-    const navLoaderBtn = document.getElementById("navLoaderBtn");
-    if (navLoaderBtn) {
-      const dlUrl = cfg.loaderDownloadUrl || "https://github.com/srt1s/AxiomSoftware/releases/latest/download/AxiomSoftware_Client.exe";
-      navLoaderBtn.href = dlUrl;
-      navLoaderBtn.addEventListener("click", () => {
-        showToast("AxiomSoftware_Client.exe indiriliyor...");
-      });
-    }
-
     // Kural 5/Z: Kullanicinin kendi harici embed veya yerel video dosyasi
     const wrap = document.getElementById("videoContainer");
     const vBadge = document.getElementById("videoStatusBadge");

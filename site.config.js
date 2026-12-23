@@ -7,7 +7,6 @@ window.AXIOM_SITE_CONFIG = {
   version: "v1.2.0 (BETA)",
   betaNotice: "Yazilim su anda BETA asamasindadir. Bazi ozelliklerde ve guncel oyun yamalarinda bilinen sorunlar/kararsizliklar yasanabilir; duzeltmeler otomatik guncelleyici ile yayinlanmaktadir.",
   websiteUrl: "https://srt1s.github.io/AxiomSoftware/",
-  loaderDownloadUrl: "https://github.com/srt1s/AxiomSoftware/releases/latest/download/AxiomSoftware_Client.exe",
   releaseRepoUrl: "https://github.com/srt1s/AxiomSoftware/releases/latest",
 
   // Kural 11/Z & 13/Z: Onay yontemi durumu ("loader_key" | "cg_auth")

@@ -582,5 +582,4 @@
   renderPayments();
   initModals();
   initCurrencySwitch();
-  init3DFlythrough();
 })();

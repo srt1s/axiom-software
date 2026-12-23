@@ -4,7 +4,7 @@
 window.AXIOM_SITE_CONFIG = {
   brandName: "Axiom Software",
   productTagline: "Windows x64 Harici ESP, Aimbot, Triggerbot & Oyun Ozel Modulleri",
-  version: "v1.2.0 (BETA)",
+  version: "v1.2.1 (BETA)",
   betaNotice: "Yazilim su anda BETA asamasindadir. Bazi ozelliklerde ve guncel oyun yamalarinda bilinen sorunlar/kararsizliklar yasanabilir; duzeltmeler otomatik guncelleyici ile yayinlanmaktadir.",
   websiteUrl: "https://srt1s.github.io/AxiomSoftware/",
   releaseRepoUrl: "https://github.com/srt1s/AxiomSoftware/releases/latest",
